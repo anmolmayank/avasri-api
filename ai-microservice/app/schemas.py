@@ -7,22 +7,47 @@ They are separate from the MongoDB document representation.
 """
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
 
 class ChatRequest(BaseModel):
-    """Request body for the existing mock chat endpoint."""
+    """Validated request sent only by the authenticated Node API."""
 
     message: str = Field(
         min_length=1,
         max_length=2000,
-        description="The message submitted by the user",
+        description="The user's Avasri-related question",
+    )
+    role: Literal["owner", "tenant"] = Field(
+        description="Role resolved by the Node API from the active property membership",
     )
 
 
+class ChatNavigation(BaseModel):
+    """A trusted, allow-listed in-app destination suggested by the backend."""
+
+    label: str = Field(min_length=1, max_length=60)
+    path: str = Field(min_length=1, max_length=120)
+
+
+class ChatResponse(BaseModel):
+    """Response displayed by the React chat interface."""
+
+    message: str
+    provider: str
+    navigation: ChatNavigation | None = None
+
+
 class ActivityLogCreate(BaseModel):
-    """Fields a client must provide to create an activity log."""
+    """Fields a trusted Node API provides to create a property-scoped activity log."""
+
+    property_id: str = Field(
+        min_length=1,
+        max_length=100,
+        description="Property that owns the activity log",
+    )
 
     user_id: str = Field(
         min_length=1,
@@ -50,6 +75,7 @@ class ActivityLogResponse(BaseModel):
         description="String representation of the MongoDB document ID",
     )
 
+    property_id: str
     user_id: str
     action: str
     description: str

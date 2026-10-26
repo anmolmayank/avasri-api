@@ -10,9 +10,10 @@ import httpx
 from fastapi import HTTPException, status
 
 from app.config import settings
+from app.services.app_scope import build_system_prompt
 
 
-async def generate_ollama_response(message: str) -> str:
+async def generate_ollama_response(message: str, role: str) -> str:
     """
     Send a prompt to Ollama and return the generated response.
 
@@ -30,7 +31,10 @@ async def generate_ollama_response(message: str) -> str:
 
     payload = {
         "model": settings.ollama_model,
-        "prompt": message,
+        "messages": [
+            {"role": "system", "content": build_system_prompt(role)},
+            {"role": "user", "content": message},
+        ],
         "stream": False,
     }
 
@@ -40,13 +44,14 @@ async def generate_ollama_response(message: str) -> str:
             timeout=timeout,
         ) as client:
             response = await client.post(
-                "/api/generate",
+                "/api/chat",
                 json=payload,
             )
             response.raise_for_status()
 
             result = response.json()
-            generated_text = result.get("response")
+            message_result = result.get("message", {})
+            generated_text = message_result.get("content") if isinstance(message_result, dict) else None
 
             if not isinstance(generated_text, str) or not generated_text.strip():
                 raise HTTPException(

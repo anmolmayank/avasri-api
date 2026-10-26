@@ -30,7 +30,16 @@ export const chat = catchAsync(
         const payload = req.validated?.body as ChatRequestInput;
 
         // Forward the validated request to the chat service.
-        const result = await generateChatResponse(payload);
+        // The active role is resolved server-side from the JWT and X-Property-Id.
+        // Never accept role information from the browser request body.
+        const propertyContext = req.propertyContext;
+        if (!propertyContext) {
+            throw new Error("Chat request is missing its resolved property context.");
+        }
+        const result = await generateChatResponse({
+            message: payload.message,
+            role: propertyContext.role,
+        });
 
         // Keep the API response consistent with other Node.js endpoints.
         return ok(
