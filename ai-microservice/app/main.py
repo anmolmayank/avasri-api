@@ -46,7 +46,7 @@ from app.database import (
     check_database_connection,
     close_database_connection,
 )
-from app.schemas import ChatRequest
+from app.schemas import ChatRequest, ChatResponse
 from app.services.chat_service import generate_chat_response
 from datetime import datetime, timezone
 from app.routers.activity_logs import router as activity_logs_router
@@ -165,22 +165,13 @@ async def health_check() -> dict[str, str]:
 @app.post(
     "/api/v1/chat",
     tags=["Chat"],
-    summary="Generate a response using the local Ollama model",
+    summary="Answer Avasri-related questions and provide role-aware navigation",
+    response_model=ChatResponse,
 )
-async def chat(request: ChatRequest) -> dict[str, str]:
-    """
-    Generate a response using the configured local LLM.
-
-    The response structure remains compatible with the existing API:
-    - message: Generated response text.
-    - provider: Identifies the inference provider.
-    """
-    response = await generate_chat_response(request.message)
-
-    return {
-        "message": response,
-        "provider": "ollama",
-    }
+async def chat(request: ChatRequest) -> ChatResponse:
+    """Return Avasri-only guidance and an optional allow-listed page action."""
+    response = await generate_chat_response(request.message, request.role)
+    return ChatResponse(**response)
 
 
 

@@ -24,7 +24,7 @@
  *           type: string
  *           minLength: 1
  *           maxLength: 2000
- *           example: Explain what a REST API is.
+ *           example: How do I add a tenant in Avasri?
  *     ChatResult:
  *       type: object
  *       properties:
@@ -34,14 +34,31 @@
  *         provider:
  *           type: string
  *           example: ollama
+ *         navigation:
+ *           nullable: true
+ *           type: object
+ *           properties:
+ *             label:
+ *               type: string
+ *               example: Open Tenants
+ *             path:
+ *               type: string
+ *               example: /owner/tenants
  *
  * /chat:
  *   post:
  *     tags:
  *       - Chat
- *     summary: Generate a response using the local AI model
+ *     summary: Answer Avasri-related questions and suggest a role-aware page
  *     security:
  *       - BearerAuth: []
+ *     parameters:
+ *       - in: header
+ *         name: X-Property-Id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Active property membership selected in Avasri
  *     requestBody:
  *       required: true
  *       content:
@@ -52,7 +69,9 @@
  *       '200':
  *         description: Chat response generated successfully
  *       '400':
- *         description: Invalid request
+ *         description: Invalid request or missing selected property
+ *       '403':
+ *         description: User has no active membership for the selected property
  *       '502':
  *         description: AI service returned an unsuccessful response
  *       '503':
@@ -66,6 +85,7 @@ import { Router } from "express";
 import { chat } from "../controllers/chat.controller.js";
 import validate from "../middlewares/validate.middleware.js";
 import authenticate from "../middlewares/auth.middleware.js";
+import resolvePropertyContext from "../middlewares/property-context.middleware.js";
 import { chatRequestSchema } from "../validations/chat.validation.js";
 
 /** Router for chat endpoints. */
@@ -80,6 +100,7 @@ const router = Router();
 router.post(
     "/",
     authenticate,
+    resolvePropertyContext,
     validate(chatRequestSchema),
     chat,
 );

@@ -14,7 +14,7 @@
 import { fastApiRequest } from "../clients/fastapi.client.js";
 
 import type {
-    ChatRequest,
+    ChatServiceRequest,
     ChatServiceResponse,
 } from "../types/chat.types.js";
 
@@ -31,7 +31,7 @@ const CHAT_TIMEOUT_MS = 120_000;
  * @returns The generated message and inference provider.
  */
 export async function generateChatResponse(
-    request: ChatRequest,
+    request: ChatServiceRequest,
 ): Promise<ChatServiceResponse> {
     return fastApiRequest<ChatServiceResponse>(
         CHAT_PATH,
