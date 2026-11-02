@@ -1,0 +1,2 @@
+# No additional environment variables are required for Admin self-service password change.
+# Keep the existing CLIENT_URL / CLIENT_URLS, MongoDB, JWT, and API settings unchanged.

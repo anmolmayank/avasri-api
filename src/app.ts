@@ -60,8 +60,27 @@ app.disable("x-powered-by");
  */
 app.use(
     cors({
-        origin: env.clientUrl,
+        /**
+         * Allow requests only from the configured frontend origins.
+         * Requests without an Origin header (for example, local CLI health
+         * checks) are not browser cross-origin requests and are allowed.
+         */
+        origin: (origin, callback) => {
+            if (!origin || env.clientUrls.includes(origin)) {
+                callback(null, true);
+                return;
+            }
+
+            // Do not reflect unknown origins or use a wildcard.
+            callback(null, false);
+        },
         credentials: true,
+        methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allowedHeaders: [
+            "Content-Type",
+            "Authorization",
+            "X-Property-Id",
+        ],
     }),
 );
 

@@ -30,7 +30,7 @@ describe("Authentication service with property memberships", () => {
         expect(result.user).not.toHaveProperty("password");
         expect(result.user).not.toHaveProperty("role");
         expect(result.user.memberships).toEqual([expect.objectContaining({ propertyId: propertyId.toString(), propertyName: "Pine Residency", role: "owner" })]);
-        expect(tokenSpy).toHaveBeenCalledWith(id.toString());
+        expect(tokenSpy).toHaveBeenCalledWith(id.toString(), 0);
     });
 
     it("allows a pending identity to authenticate without granting a role or property membership", async () => {

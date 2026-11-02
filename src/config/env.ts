@@ -76,6 +76,14 @@ requiredEnvVariables.forEach((key) => {
  * Since all required variables have already been validated above,
  * the non-null assertion operator (!) is safe to use.
  */
+const adminAppBaseUrl = new URL(
+  process.env.ADMIN_APP_BASE_URL?.trim() || "http://localhost:3001",
+);
+
+if (process.env.NODE_ENV === "production" && adminAppBaseUrl.protocol !== "https:") {
+  throw new Error("ADMIN_APP_BASE_URL must use HTTPS in production.");
+}
+
 export const env = {
   /**
    * Application Port
@@ -83,9 +91,21 @@ export const env = {
   port: Number(process.env.PORT),
 
   /**
-   * Allowed Frontend Origin
+   * Primary frontend origin kept for backward compatibility.
    */
   clientUrl: process.env.CLIENT_URL!,
+
+  /**
+   * All browser origins permitted to call this API.
+   * CLIENT_URLS accepts a comma-separated list. If it is not configured,
+   * the existing CLIENT_URL remains the single allowed origin.
+   * URL.origin normalizes optional trailing slashes and rejects malformed URLs.
+   */
+  clientUrls: (process.env.CLIENT_URLS?.trim() || process.env.CLIENT_URL!)
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean)
+    .map((value) => new URL(value).origin),
 
   /**
    * Current Runtime Environment
@@ -112,6 +132,16 @@ export const env = {
    * JWT Secret Key
    */
   jwtSecret: process.env.JWT_SECRET!,
+
+  /**
+   * Base URL used to build Admin password-reset links.
+   * It is configured explicitly and never derived from an incoming Host header.
+   */
+  adminAppBaseUrl: adminAppBaseUrl.toString().replace(/\/$/, ""),
+
+  /** Optional Resend API credentials for transactional Admin reset emails. */
+  resendApiKey: process.env.RESEND_API_KEY?.trim() || "",
+  emailFrom: process.env.EMAIL_FROM?.trim() || "",
 
   /**
    * JWT Expiration Duration
