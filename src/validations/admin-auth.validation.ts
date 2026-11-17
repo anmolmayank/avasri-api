@@ -41,27 +41,3 @@ export const adminChangePasswordSchema = z.object({
 export type AdminLoginRequest = z.infer<typeof adminLoginSchema>;
 export type AdminChangePasswordRequest = z.infer<typeof adminChangePasswordSchema>;
 
-/**
- * Legacy validation contracts retained temporarily so stale imports are easier
- * to identify during cleanup. Do not register public password-reset routes;
- * Avasri's current Admin flow does not send email or use reset tokens.
- * Remove these exports once a repository-wide search confirms no consumers.
- */
-/** @deprecated Email-based Admin password recovery is not part of the current flow. */
-export const adminForgotPasswordSchema = z.object({
-    body: z.object({ email: adminEmail }),
-});
-
-/** @deprecated Email-based Admin password recovery is not part of the current flow. */
-export const adminResetPasswordSchema = z.object({
-    body: z.object({
-        token: z.string().min(32).max(128),
-        newPassword: adminNewPassword,
-    }),
-});
-
-/** @deprecated Email-based Admin password recovery is not part of the current flow. */
-export type AdminForgotPasswordRequest = z.infer<typeof adminForgotPasswordSchema>;
-
-/** @deprecated Email-based Admin password recovery is not part of the current flow. */
-export type AdminResetPasswordRequest = z.infer<typeof adminResetPasswordSchema>;

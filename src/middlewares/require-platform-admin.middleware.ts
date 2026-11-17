@@ -3,16 +3,24 @@ import { httpStatus } from "../constants/httpStatus.js";
 import ApiError from "../utils/ApiError.js";
 
 /**
- * Enforce the global platform-admin role from the persisted user loaded by
- * authenticate middleware. PropertyMembership owner/tenant roles do not qualify.
+ * Enforce the global platform-admin role using the persisted user
+ * populated by the authenticate middleware.
+ *
+ * PropertyMembership owner/tenant roles do not grant Platform Admin access.
  */
 const requirePlatformAdmin: RequestHandler = (req, _res, next): void => {
+    const user = req.user;
+
     if (
-        !req.user ||
-        req.user.accountStatus !== "active" ||
-        req.user.platformRole !== "platform_admin"
+        user?.accountStatus !== "active" ||
+        user?.platformRole !== "platform_admin"
     ) {
-        next(new ApiError(httpStatus.FORBIDDEN, "Platform administrator access is required."));
+        next(
+            new ApiError(
+                httpStatus.FORBIDDEN,
+                "Platform administrator access is required.",
+            ),
+        );
         return;
     }
 
