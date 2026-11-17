@@ -1,5 +1,5 @@
 import "express";
-import type { AccountStatus } from "../models/user.model.js";
+import type { AccountStatus, PlatformRole } from "../models/user.model.js";
 import type { MembershipStatus, PropertyRole } from "../models/property-membership.model.js";
 
 interface AuthenticatedUser {
@@ -7,6 +7,8 @@ interface AuthenticatedUser {
     name: string;
     email: string;
     accountStatus: AccountStatus;
+    platformRole?: PlatformRole;
+    authTokenVersion?: number;
 }
 
 interface PropertyAccessContext {

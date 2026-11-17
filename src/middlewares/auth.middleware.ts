@@ -85,6 +85,13 @@ const authenticate = catchAsync(
             );
         }
 
+        // A password reset increments this persisted version, invalidating every older JWT.
+        const tokenVersion = decodedToken.authTokenVersion ?? 0;
+        const currentTokenVersion = authenticatedUser.authTokenVersion ?? 0;
+        if (tokenVersion !== currentTokenVersion) {
+            throw new ApiError(httpStatus.UNAUTHORIZED, "Your session has expired. Please sign in again.");
+        }
+
         req.user = authenticatedUser;
 
         next();

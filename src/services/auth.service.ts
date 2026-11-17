@@ -19,6 +19,7 @@ export const getIdentityWithMemberships = async (userId: string) => {
         name: user.name,
         email: user.email,
         accountStatus: user.accountStatus,
+        platformRole: user.platformRole ?? null,
         memberships: memberships.map((membership) => {
             const property = propertyById.get(membership.propertyId.toString());
             return {
@@ -49,6 +50,6 @@ export const login = async (loginData: { email: string; password: string }) => {
     const identity = await getIdentityWithMemberships(user._id.toString());
     return {
         user: identity,
-        accessToken: generateAccessToken(identity._id),
+        accessToken: generateAccessToken(identity._id, user.authTokenVersion ?? 0),
     };
 };

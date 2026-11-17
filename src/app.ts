@@ -41,6 +41,7 @@ import activityLogRoutes from "./routes/activity-log.routes.js";
 import chatRoutes from "./routes/chat.routes.js";
 import maintenanceTicketRoutes from "./routes/maintenance-ticket.routes.js";
 import propertyRoutes from "./routes/property.routes.js";
+import adminOwnerRoutes from "./routes/admin-owner.routes.js";
 
 const app: Express = express();
 /**
@@ -60,8 +61,27 @@ app.disable("x-powered-by");
  */
 app.use(
     cors({
-        origin: env.clientUrl,
+        /**
+         * Allow requests only from the configured frontend origins.
+         * Requests without an Origin header (for example, local CLI health
+         * checks) are not browser cross-origin requests and are allowed.
+         */
+        origin: (origin, callback) => {
+            if (!origin || env.clientUrls.includes(origin)) {
+                callback(null, true);
+                return;
+            }
+
+            // Do not reflect unknown origins or use a wildcard.
+            callback(null, false);
+        },
         credentials: true,
+        methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allowedHeaders: [
+            "Content-Type",
+            "Authorization",
+            "X-Property-Id",
+        ],
     }),
 );
 
@@ -123,6 +143,7 @@ app.get(
  * ============================================================================
  */
 app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/admin", adminOwnerRoutes);
 app.use("/api/v1/users", userRoutes);
 app.use("/api/v1/properties", propertyRoutes);
 app.use("/api/v1/tenants", tenantRoutes);
