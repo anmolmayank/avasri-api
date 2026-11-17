@@ -12,8 +12,13 @@ import {
     adminChangePasswordSchema,
     adminLoginSchema,
 } from "../validations/admin-auth.validation.js";
+import ownerActivationRoutes from "./owner-activation.routes.js";
 
 const router = express.Router();
+
+// Public Owner account activation.
+// Final endpoint: POST /api/v1/auth/owner/activate
+router.use("/owner", ownerActivationRoutes);
 
 /**
  * @swagger
@@ -130,16 +135,8 @@ router.get("/me", authenticate, authController.getCurrentUser);
  *               $ref: '#/components/schemas/ErrorResponse'
  *       '429':
  *         description: Too many Admin login attempts. Retry after the rate-limit window.
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/ErrorResponse'
  *       '500':
  *         description: Unexpected server error.
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/ErrorResponse'
  */
 router.post(
     "/admin/login",

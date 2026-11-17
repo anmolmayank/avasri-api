@@ -91,3 +91,17 @@ export const adminResetPasswordRateLimiter = createAdminRateLimiter({
     maxRequests: 10,
     message: "Too many password-reset attempts. Please request a new link later.",
 });
+
+/** Limit Owner/Property provisioning to reduce accidental or abusive bulk creation. */
+export const adminOwnerProvisioningRateLimiter = createAdminRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    maxRequests: 15,
+    message: "Too many Owner or Property provisioning attempts. Please try again later.",
+});
+
+/** Credential reissue is more sensitive and receives a smaller per-IP budget. */
+export const adminOwnerCredentialRateLimiter = createAdminRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    maxRequests: 5,
+    message: "Too many activation-credential reissue attempts. Please try again later.",
+});

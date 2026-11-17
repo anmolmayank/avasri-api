@@ -41,6 +41,7 @@ import activityLogRoutes from "./routes/activity-log.routes.js";
 import chatRoutes from "./routes/chat.routes.js";
 import maintenanceTicketRoutes from "./routes/maintenance-ticket.routes.js";
 import propertyRoutes from "./routes/property.routes.js";
+import adminOwnerRoutes from "./routes/admin-owner.routes.js";
 
 const app: Express = express();
 /**
@@ -142,6 +143,7 @@ app.get(
  * ============================================================================
  */
 app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/admin", adminOwnerRoutes);
 app.use("/api/v1/users", userRoutes);
 app.use("/api/v1/properties", propertyRoutes);
 app.use("/api/v1/tenants", tenantRoutes);
