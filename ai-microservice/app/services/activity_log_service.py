@@ -6,10 +6,12 @@ Keep business rules here rather than placing them in HTTP routes
 or mixing them with MongoDB query code.
 """
 
+import asyncio
 from typing import Any
 
 from app.repositories.activity_log_repository import (
     create_activity_log,
+    count_activity_logs,
     get_activity_log_by_id,
     get_activity_logs,
 )
@@ -24,12 +26,17 @@ async def create_activity(
 
 
 async def list_activities(
+    filters: dict[str, Any],
     skip: int = 0,
     limit: int = 20,
-) -> list[dict[str, Any]]:
+) -> tuple[list[dict[str, Any]], int]:
     """Retrieve a paginated list of activities."""
 
-    return await get_activity_logs(skip=skip, limit=limit)
+    documents, total = await asyncio.gather(
+        get_activity_logs(filters=filters, skip=skip, limit=limit),
+        count_activity_logs(filters),
+    )
+    return documents, total
 
 
 async def find_activity(

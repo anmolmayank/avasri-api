@@ -64,6 +64,13 @@ requiredEnvVariables.forEach((key) => {
   }
 });
 
+if (
+  process.env.NODE_ENV === "production"
+  && !process.env.FASTAPI_AUDIT_TOKEN?.trim()
+) {
+  throw new Error("FASTAPI_AUDIT_TOKEN must be configured in production.");
+}
+
 /**
  * ============================================================================
  * Application Configuration
@@ -116,6 +123,9 @@ export const env = {
    * FastAPI Microservice Base URL
    */
   fastApiBaseUrl: process.env.FASTAPI_BASE_URL!,
+
+  /** Shared internal credential for the audit microservice; never browser-facing. */
+  fastApiAuditToken: process.env.FASTAPI_AUDIT_TOKEN?.trim() || "",
 
   /**
    * MongoDB Credentials

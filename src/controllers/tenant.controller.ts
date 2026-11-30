@@ -33,6 +33,7 @@ import catchAsync from "../utils/catchAsync.js";
 import type {
     UpdateTenantData,
 } from "../types/tenant.types.js";
+import { recordActivity } from "../services/activity-log.service.js";
 
 /**
  * ============================================================================
@@ -66,6 +67,16 @@ export const createTenant = catchAsync(
                     monthlyRent: number;
                 },
             );
+
+        await recordActivity({
+            property_id: req.propertyContext!.propertyId,
+            actor_id: String(req.user!._id),
+            actor_role: "owner",
+            action: "TENANT_CREATED",
+            description: `Created tenant \"${tenant.tenantName}\" in apartment ${tenant.apartmentNumber}.`,
+            target_type: "tenant",
+            target_id: String(tenant._id),
+        });
 
         /**
          * Return the newly created tenant.
@@ -156,6 +167,8 @@ export const updateTenant = catchAsync(
                 body as UpdateTenantData,
             );
 
+        await recordActivity({ property_id: req.propertyContext!.propertyId, actor_id: String(req.user!._id), actor_role: "owner", action: "TENANT_UPDATED", description: `Updated tenant ${tenantId}.`, target_type: "tenant", target_id: tenantId });
+
         /**
          * Return the updated tenant.
          */
@@ -199,6 +212,8 @@ export const uploadAgreement = catchAsync(
                 req.file as Express.Multer.File,
             );
 
+        await recordActivity({ property_id: req.propertyContext!.propertyId, actor_id: String(req.user!._id), actor_role: "owner", action: "RENTAL_AGREEMENT_UPLOADED", description: `Uploaded a rental agreement for tenant ${tenantId}.`, target_type: "tenant", target_id: tenantId });
+
         /**
          * Return the updated tenant.
          */
@@ -241,6 +256,8 @@ export const downloadAgreement = catchAsync(
                 req.propertyContext!.propertyId,
             );
 
+        await recordActivity({ property_id: req.propertyContext!.propertyId, actor_id: String(req.user!._id), actor_role: "owner", action: "RENTAL_AGREEMENT_DOWNLOADED", description: `Downloaded the rental agreement for tenant ${tenantId}.`, target_type: "tenant", target_id: tenantId });
+
         /**
          * Send the physical file to the client.
          */
@@ -281,6 +298,8 @@ export const deleteAgreement = catchAsync(
             req.propertyContext!.propertyId,
         );
 
+        await recordActivity({ property_id: req.propertyContext!.propertyId, actor_id: String(req.user!._id), actor_role: "owner", action: "RENTAL_AGREEMENT_DELETED", description: `Deleted the rental agreement for tenant ${tenantId}.`, target_type: "tenant", target_id: tenantId });
+
         /**
          * Return a standardized success response.
          */
@@ -311,6 +330,7 @@ export const downloadMyAgreement = catchAsync(async (req: Request, res: Response
     }
 
     const agreement = await tenantService.downloadAgreement(tenantId, req.propertyContext!.propertyId);
+    await recordActivity({ property_id: req.propertyContext!.propertyId, actor_id: String(req.user!._id), actor_role: "tenant", action: "RENTAL_AGREEMENT_DOWNLOADED", description: "Downloaded their rental agreement.", target_type: "tenant", target_id: tenantId });
     return res.download(agreement.path, agreement.originalName);
 });
 
@@ -318,5 +338,6 @@ export const downloadMyAgreement = catchAsync(async (req: Request, res: Response
 export const deleteTenant = catchAsync(async (req: Request, res: Response) => {
     const { tenantId } = req.validated.params as { tenantId: string };
     await tenantService.deleteTenant(tenantId, req.propertyContext!.propertyId);
+    await recordActivity({ property_id: req.propertyContext!.propertyId, actor_id: String(req.user!._id), actor_role: "owner", action: "TENANT_DELETED", description: `Deleted tenant ${tenantId}.`, target_type: "tenant", target_id: tenantId });
     return ApiResponse.ok(res, null, "Tenant deleted successfully.");
 });

@@ -8,6 +8,7 @@ import OwnerOnboardingModel from "../models/owner-onboarding.model.js";
 import OwnerActivationInvitationModel from "../models/owner-activation-invitation.model.js";
 import PropertyMembershipModel from "../models/property-membership.model.js";
 import ApiError from "../utils/ApiError.js";
+import { recordActivity } from "./activity-log.service.js";
 
 const MAX_ACTIVATION_ATTEMPTS = 5;
 const INVALID_ACTIVATION_MESSAGE =
@@ -295,6 +296,16 @@ export async function activateOwnerAccount(
         if (!result) {
             throw invalidActivation();
         }
+
+        // The actor is the invited Owner; credentials are never included in audit data.
+        await recordActivity({
+            actor_id: userId.toString(),
+            actor_role: "owner",
+            action: "OWNER_ACCOUNT_ACTIVATED",
+            description: "Activated their Owner account.",
+            target_type: "user",
+            target_id: userId.toString(),
+        });
 
         return result;
     } finally {

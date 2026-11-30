@@ -6,6 +6,7 @@ import * as ApiResponse from "../utils/ApiResponse.js";
 import catchAsync from "../utils/catchAsync.js";
 
 import { httpStatus } from "../constants/httpStatus.js";
+import { recordActivity } from "../services/activity-log.service.js";
 
 /**
  * ------------------------------------------------------------------
@@ -60,6 +61,7 @@ export const createUser = catchAsync(async (req: Request, res: Response) => {
       password: string;
     },
   );
+  await recordActivity({ actor_id: String(createdUser._id), actor_role: "unassigned", action: "USER_REGISTERED", description: "Registered a pending account.", target_type: "user", target_id: String(createdUser._id) });
 
   return ApiResponse.created(res, createdUser, "User created successfully.");
 });
@@ -84,6 +86,7 @@ export const updateUser = catchAsync(async (req: Request, res: Response) => {
     req.propertyContext!.propertyId,
     body as { name?: string; email?: string },
   );
+  await recordActivity({ property_id: req.propertyContext!.propertyId, actor_id: String(req.user!._id), actor_role: "owner", action: "USER_UPDATED", description: `Updated user ${id}.`, target_type: "user", target_id: id });
 
   return ApiResponse.success(
     res,
@@ -108,6 +111,7 @@ export const deleteUser = catchAsync(async (req: Request, res: Response) => {
   const { id } = req.validated.params as { id: string };
 
   await userService.deleteUser(id, String(req.user!._id));
+  await recordActivity({ property_id: req.propertyContext!.propertyId, actor_id: String(req.user!._id), actor_role: "owner", action: "USER_DELETED", description: `Deleted user ${id}.`, target_type: "user", target_id: id });
 
   return ApiResponse.success(
     res,

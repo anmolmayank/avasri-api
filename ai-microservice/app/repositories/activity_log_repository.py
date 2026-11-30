@@ -62,6 +62,7 @@ async def create_activity_log(
 
 
 async def get_activity_logs(
+    filters: dict[str, Any],
     skip: int = 0,
     limit: int = 20,
 ) -> list[dict[str, Any]]:
@@ -80,7 +81,7 @@ async def get_activity_logs(
     # the cursor with to_list().
     cursor = (
         activity_logs_collection
-        .find()
+        .find(filters)
         .sort("created_at", -1)
         .skip(skip)
         .limit(limit)
@@ -107,3 +108,9 @@ async def get_activity_log_by_id(
     return await activity_logs_collection.find_one(
         {"_id": ObjectId(activity_id)}
     )
+
+
+async def count_activity_logs(filters: dict[str, Any]) -> int:
+    """Count events matching the same immutable filters as the list query."""
+
+    return await activity_logs_collection.count_documents(filters)
