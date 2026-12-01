@@ -102,6 +102,7 @@ Set the values appropriate to your local environment. Do not commit `.env` or sh
 | `JWT_SECRET` | Long, randomly generated signing secret |
 | `JWT_EXPIRES_IN` | Token lifetime, e.g. `1h` |
 | `FASTAPI_BASE_URL` | `http://127.0.0.1:8001` |
+| `FASTAPI_AUDIT_TOKEN` | Shared secret used only for Node-to-FastAPI audit requests; required in production |
 
 Generate a local secret with:
 
@@ -149,6 +150,7 @@ Set the values in `ai-microservice/.env`:
 | `OLLAMA_MODEL` | `qwen3:1.7b` |
 | `PORT` | `8001` |
 | `NODE_API_BASE_URL` | `http://127.0.0.1:3000` |
+| `INTERNAL_AUDIT_TOKEN` | Must equal the Node API's `FASTAPI_AUDIT_TOKEN`; required in production |
 
 The AI service checks its MongoDB connection at startup because the activity-log feature depends on it. Either run a reachable MongoDB for this service or set `MONGODB_URI` to an approved connection. To keep AI activity logs separate from application data, use a dedicated database name and appropriately restricted credentials.
 
@@ -303,6 +305,15 @@ All versioned endpoints are under `/api/v1`. Protected property-scoped requests 
 | `PATCH` | `/maintenance-tickets/:ticketId/status` | Owner | Update a ticket status |
 
 Ticket statuses are `open`, `in_progress`, `resolved`, and `closed`. Tenant responses intentionally omit subject, description, internal notes, and Owner-only actions.
+
+### Activity log
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| `GET` | `/admin/activity-logs?skip=0&limit=20` | Platform Admin | List audit events across the platform, newest first |
+| `GET` | `/admin/activity-logs/:activityId` | Platform Admin | Read one immutable audit event |
+
+Activity logs are server-generated audit records; there is deliberately no browser-facing create, update, or delete endpoint. The Admin dashboard may filter events by property, actor, actor role, and action. Each entry snapshots the actor role, optional property context, target resource, action, description, and timestamp. Successful operations attempt to record these events without exposing audit-write privileges to any browser client.
 
 ## Avasri Assistant
 

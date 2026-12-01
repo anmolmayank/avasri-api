@@ -5,6 +5,7 @@ import * as ApiResponse from "../utils/ApiResponse.js";
 import catchAsync from "../utils/catchAsync.js";
 import ApiError from "../utils/ApiError.js";
 import { httpStatus } from "../constants/httpStatus.js";
+import { recordActivity } from "../services/activity-log.service.js";
 
 /** POST /api/v1/auth/login — existing Owner/Tenant login contract. */
 export const login = catchAsync(async (req: Request, res: Response) => {
@@ -12,6 +13,9 @@ export const login = catchAsync(async (req: Request, res: Response) => {
     const result = await authService.login(
         body as { email: string; password: string },
     );
+    const roles = new Set(result.user.memberships.filter((membership) => membership.status === "active").map((membership) => membership.role));
+    const actorRole = roles.size === 1 && roles.has("owner") ? "owner" : roles.size === 1 && roles.has("tenant") ? "tenant" : "unassigned";
+    await recordActivity({ actor_id: result.user._id, actor_role: actorRole, action: "USER_LOGIN", description: "Signed in to the property application.", target_type: "user", target_id: result.user._id });
 
     return ApiResponse.ok(res, result, "Login successful.");
 });
@@ -25,6 +29,7 @@ export const loginAdmin = catchAsync(async (req: Request, res: Response) => {
     const result = await adminAuthService.loginAdmin(
         body as { email: string; password: string },
     );
+    await recordActivity({ actor_id: result.user._id, actor_role: "platform_admin", action: "PLATFORM_ADMIN_LOGIN", description: "Signed in to the Admin application.", target_type: "user", target_id: result.user._id });
 
     return ApiResponse.ok(res, result, "Admin login successful.");
 });
@@ -90,6 +95,7 @@ export const changeOwnAdminPassword = catchAsync(
             String(req.user._id),
             body,
         );
+        await recordActivity({ actor_id: String(req.user._id), actor_role: "platform_admin", action: "PLATFORM_ADMIN_PASSWORD_CHANGED", description: "Changed their Admin password.", target_type: "user", target_id: String(req.user._id) });
 
         return ApiResponse.ok(
             res,

@@ -4,6 +4,7 @@ import * as ApiResponse from "../utils/ApiResponse.js";
 import ApiError from "../utils/ApiError.js";
 import catchAsync from "../utils/catchAsync.js";
 import { httpStatus } from "../constants/httpStatus.js";
+import { recordActivity } from "../services/activity-log.service.js";
 
 const getActorId = (req: Request): string => {
     if (!req.user) {
@@ -23,6 +24,8 @@ export const createOwner = catchAsync(async (req: Request, res: Response) => {
     setNoStoreHeaders(res);
     const { body } = req.validated as { body: { name: string; email: string } };
     const result = await adminOwnerService.createOwner(body, getActorId(req));
+    if (!result) throw new ApiError(httpStatus.INTERNAL_SERVER_ERROR, "Owner provisioning did not return a result.");
+    await recordActivity({ actor_id: getActorId(req), actor_role: "platform_admin", action: "OWNER_INVITED", description: `Invited Owner ${result.owner.id}.`, target_type: "user", target_id: result.owner.id });
     return ApiResponse.created(res, result, "Owner account created. Share the temporary credential securely.");
 });
 
@@ -39,6 +42,8 @@ export const createOwnerWithProperty = catchAsync(async (req: Request, res: Resp
         body.property,
         getActorId(req),
     );
+    if (!result) throw new ApiError(httpStatus.INTERNAL_SERVER_ERROR, "Owner onboarding did not return a result.");
+    await recordActivity({ actor_id: getActorId(req), actor_role: "platform_admin", property_id: result.property?.id ?? null, action: "OWNER_AND_PROPERTY_CREATED", description: `Invited Owner ${result.owner.id} and created their first property.`, target_type: "user", target_id: result.owner.id });
     return ApiResponse.created(res, result, "Owner and first property created successfully.");
 });
 
@@ -47,6 +52,8 @@ export const createPropertyForOwner = catchAsync(async (req: Request, res: Respo
         body: { name: string; address?: string; ownerId: string };
     };
     const result = await adminOwnerService.createPropertyForOwner(body, getActorId(req));
+    if (!result) throw new ApiError(httpStatus.INTERNAL_SERVER_ERROR, "Property creation did not return a result.");
+    await recordActivity({ actor_id: getActorId(req), actor_role: "platform_admin", property_id: result.property.id, action: "PROPERTY_CREATED_FOR_OWNER", description: `Created property ${result.property.id} for Owner ${body.ownerId}.`, target_type: "property", target_id: result.property.id });
     return ApiResponse.created(res, result, "Property created and Owner assigned successfully.");
 });
 
@@ -60,6 +67,8 @@ export const assignOwnerToProperty = catchAsync(async (req: Request, res: Respon
         body.ownerId,
         getActorId(req),
     );
+    if (!result) throw new ApiError(httpStatus.INTERNAL_SERVER_ERROR, "Owner assignment did not return a result.");
+    await recordActivity({ actor_id: getActorId(req), actor_role: "platform_admin", property_id: params.propertyId, action: "OWNER_ASSIGNED_TO_PROPERTY", description: `Assigned Owner ${body.ownerId} to property ${params.propertyId}.`, target_type: "property_membership", target_id: result.membershipId });
     return ApiResponse.created(res, result, "Owner assigned to property successfully.");
 });
 
@@ -70,6 +79,7 @@ export const reissueOwnerActivationCredential = catchAsync(async (req: Request, 
         params.ownerId,
         getActorId(req),
     );
+    await recordActivity({ actor_id: getActorId(req), actor_role: "platform_admin", action: "OWNER_ACTIVATION_CREDENTIAL_REISSUED", description: `Reissued an activation credential for Owner ${params.ownerId}.`, target_type: "user", target_id: params.ownerId });
     return ApiResponse.ok(res, result, "Temporary activation credential reissued. Share it securely.");
 });
 

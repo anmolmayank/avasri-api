@@ -13,6 +13,7 @@ class Settings(BaseSettings):
 
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen3:1.7b"
+    internal_audit_token: str = ""
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -22,3 +23,6 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+
+if settings.environment == "production" and not settings.internal_audit_token:
+    raise RuntimeError("INTERNAL_AUDIT_TOKEN must be configured in production.")

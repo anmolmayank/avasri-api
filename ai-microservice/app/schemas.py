@@ -41,19 +41,17 @@ class ChatResponse(BaseModel):
 
 
 class ActivityLogCreate(BaseModel):
-    """Fields a trusted Node API provides to create a property-scoped activity log."""
+    """Immutable audit-event fields supplied by the trusted Node API."""
 
-    property_id: str = Field(
+    property_id: str | None = Field(default=None, max_length=100)
+
+    actor_id: str = Field(
         min_length=1,
         max_length=100,
-        description="Property that owns the activity log",
+        description="Identifier of the authenticated actor",
     )
 
-    user_id: str = Field(
-        min_length=1,
-        max_length=100,
-        description="Identifier of the user performing the activity",
-    )
+    actor_role: str = Field(min_length=1, max_length=40)
 
     action: str = Field(
         min_length=1,
@@ -67,6 +65,9 @@ class ActivityLogCreate(BaseModel):
         description="Details about the activity",
     )
 
+    target_type: str | None = Field(default=None, max_length=100)
+    target_id: str | None = Field(default=None, max_length=100)
+
 
 class ActivityLogResponse(BaseModel):
     """Fields returned to the API client after reading a log."""
@@ -75,8 +76,18 @@ class ActivityLogResponse(BaseModel):
         description="String representation of the MongoDB document ID",
     )
 
-    property_id: str
-    user_id: str
+    property_id: str | None
+    actor_id: str
+    actor_role: str
     action: str
     description: str
+    target_type: str | None
+    target_id: str | None
     created_at: datetime
+
+
+class ActivityLogListResponse(BaseModel):
+    """A page of immutable audit events and its total matching records."""
+
+    items: list[ActivityLogResponse]
+    total: int = Field(ge=0)
