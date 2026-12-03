@@ -91,7 +91,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 # ============================================================================
 
 app = FastAPI(
-    title="Node.js Backend Training — Python Microservice",
+    title="Avasri API- Python Microservice",
     description=(
         "A training microservice for learning Python, FastAPI, "
         "MongoDB integration, HTTP communication, and AI integration."

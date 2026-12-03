@@ -6,9 +6,17 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.config import settings
 
 
-client = TestClient(app)
+# Avoid running database startup and shutdown logic in endpoint unit tests.
+# Include the internal credential required by the Activity Log router.
+client = TestClient(
+    app,
+    headers={
+        "X-Internal-Audit-Token": settings.internal_audit_token,
+    },
+)
 
 
 def test_lists_only_the_requested_property_logs(
