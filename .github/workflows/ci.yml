@@ -1,4 +1,3 @@
-```yaml
 name: Avasri API CI
 
 # Run CI on pushes to any branch, pull requests targeting main,
@@ -113,4 +112,3 @@ jobs:
 
       - name: Run Python tests
         run: python -m pytest -q
-```
