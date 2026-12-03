@@ -25,9 +25,18 @@ def test_chat_returns_generated_response(
 ) -> None:
     """Return the generated text and identify Ollama as the provider."""
 
-    async def mock_generate_chat_response(user_message: str) -> str:
+    async def mock_generate_chat_response(
+        user_message: str,
+        role: str,
+    ) -> dict:
         assert user_message == message
-        return expected_response
+        assert role == "owner"
+
+        return {
+            "message": expected_response,
+            "provider": "ollama",
+            "navigation": None,
+        }
 
     monkeypatch.setattr(
         "app.main.generate_chat_response",
@@ -36,13 +45,14 @@ def test_chat_returns_generated_response(
 
     response = client.post(
         "/api/v1/chat",
-        json={"message": message},
+        json={"message": message, "role": "owner"},
     )
 
     assert response.status_code == 200
     assert response.json() == {
         "message": expected_response,
         "provider": "ollama",
+        "navigation": None,
     }
 
 
@@ -51,7 +61,7 @@ def test_chat_rejects_empty_message() -> None:
 
     response = client.post(
         "/api/v1/chat",
-        json={"message": ""},
+        json={"message": "", "role": "owner"},
     )
 
     assert response.status_code == 422
@@ -62,7 +72,10 @@ def test_chat_returns_error_when_ollama_is_unavailable(
 ) -> None:
     """Propagate the service's HTTP error to the API caller."""
 
-    async def mock_generate_chat_response(_message: str) -> str:
+    async def mock_generate_chat_response(
+        _message: str,
+        _role: str,
+    ) -> dict:
         raise HTTPException(
             status_code=503,
             detail="Ollama is unavailable.",
@@ -75,7 +88,7 @@ def test_chat_returns_error_when_ollama_is_unavailable(
 
     response = client.post(
         "/api/v1/chat",
-        json={"message": "Hello"},
+        json={"message": "Hello", "role": "owner"},
     )
 
     assert response.status_code == 503
