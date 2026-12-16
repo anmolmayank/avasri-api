@@ -1,3 +1,4 @@
+
 /**
  * ============================================================================
  * File: multer.ts
@@ -6,15 +7,11 @@
  *
  * Purpose
  * -------
- * Configures Multer for handling Rental Agreement uploads.
+ * Configures Multer dynamically based on the selected storage provider.
  *
- * Responsibilities
- * ----------------
- * - Configure disk storage.
- * - Create upload directory.
- * - Generate unique filenames.
- * - Validate uploaded files.
- * - Configure multipart limits.
+ * Supported providers:
+ * - disk: Stores uploaded files on the local filesystem.
+ * - s3: Keeps uploaded files temporarily in memory for S3 upload.
  *
  * ============================================================================
  */
@@ -31,74 +28,99 @@ import {
     UPLOAD_DIRECTORY,
 } from "../constants/upload.constants.js";
 
+import { env } from "./env.js";
+
 import type {
     FileFilterCallback,
     StorageEngine,
 } from "multer";
+
 import type {
     Request,
 } from "express";
 
 /**
  * ============================================================================
- * Ensure Upload Directory Exists
+ * Disk Storage Configuration
  * ============================================================================
+ *
+ * Create the local upload directory only when disk storage is selected.
+ *
+ * This prevents unnecessary filesystem operations when using S3.
  */
-if (!fs.existsSync(UPLOAD_DIRECTORY)) {
-    fs.mkdirSync(
-        UPLOAD_DIRECTORY,
-        {
-            recursive: true,
-        }
-    );
-}
+const createDiskStorage = (): StorageEngine => {
+    if (!fs.existsSync(UPLOAD_DIRECTORY)) {
+        fs.mkdirSync(
+            UPLOAD_DIRECTORY,
+            {
+                recursive: true,
+            },
+        );
+    }
+
+    return multer.diskStorage({
+        destination(
+            req: Request,
+            file: Express.Multer.File,
+            callback,
+        ): void {
+            callback(
+                null,
+                UPLOAD_DIRECTORY,
+            );
+        },
+
+        filename(
+            req: Request,
+            file: Express.Multer.File,
+            callback,
+        ): void {
+            const extension = path.extname(
+                file.originalname,
+            );
+
+            const uniqueFilename =
+                `${crypto.randomUUID()}${extension}`;
+
+            callback(
+                null,
+                uniqueFilename,
+            );
+        },
+    });
+};
 
 /**
  * ============================================================================
- * Disk Storage
+ * Memory Storage Configuration
  * ============================================================================
+ *
+ * Files are temporarily stored as Buffer objects in memory.
+ *
+ * The buffer will later be passed to the S3 storage service.
  */
-const storage: StorageEngine = multer.diskStorage({
-    /**
-     * Upload destination.
-     */
-    destination(
-        req: Request,
-        file: Express.Multer.File,
-        callback,
-    ): void {
-        callback(
-            null,
-            UPLOAD_DIRECTORY,
-        );
-    },
+const createMemoryStorage = (): StorageEngine => {
+    return multer.memoryStorage();
+};
 
-    /**
-     * Generate a unique filename.
-     */
-    filename(
-        req: Request,
-        file: Express.Multer.File,
-        callback,
-    ): void {
-        const extension = path.extname(
-            file.originalname,
-        );
-
-        const uniqueFilename =
-            `${crypto.randomUUID()}${extension}`;
-
-        callback(
-            null,
-            uniqueFilename,
-        );
-    },
-});
+/**
+ * ============================================================================
+ * Storage Provider Selection
+ * ============================================================================
+ *
+ * Select the Multer storage engine during application initialization.
+ */
+const storage: StorageEngine =
+    env.fileStorageProvider === "s3"
+        ? createMemoryStorage()
+        : createDiskStorage();
 
 /**
  * ============================================================================
  * File Filter
  * ============================================================================
+ *
+ * This validation is shared by both storage providers.
  */
 const fileFilter = (
     req: Request,
