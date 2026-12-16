@@ -65,10 +65,39 @@ requiredEnvVariables.forEach((key) => {
 });
 
 if (
-  process.env.NODE_ENV === "production"
-  && !process.env.FASTAPI_AUDIT_TOKEN?.trim()
+  process.env.NODE_ENV === "production" &&
+  !process.env.FASTAPI_AUDIT_TOKEN?.trim()
 ) {
   throw new Error("FASTAPI_AUDIT_TOKEN must be configured in production.");
+}
+
+/**
+ * ============================================================================
+ * File Storage Configuration
+ * ============================================================================
+ *
+ * Supported providers:
+ * - disk: Store files on the local filesystem.
+ * - s3: Store files in an S3-compatible object storage service.
+ *
+ * Defaults to disk to preserve existing application behavior.
+ */
+
+const supportedStorageProviders = ["disk", "s3"] as const;
+
+export type StorageProvider = (typeof supportedStorageProviders)[number];
+
+const fileStorageProvider = (
+  process.env.FILE_STORAGE_PROVIDER?.trim() || "disk"
+).toLowerCase();
+
+if (
+  !supportedStorageProviders.includes(fileStorageProvider as StorageProvider)
+) {
+  throw new Error(
+    `Invalid FILE_STORAGE_PROVIDER: ${fileStorageProvider}. ` +
+      `Supported values: ${supportedStorageProviders.join(", ")}`,
+  );
 }
 
 /**
@@ -87,8 +116,24 @@ const adminAppBaseUrl = new URL(
   process.env.ADMIN_APP_BASE_URL?.trim() || "http://localhost:3001",
 );
 
-if (process.env.NODE_ENV === "production" && adminAppBaseUrl.protocol !== "https:") {
+if (
+  process.env.NODE_ENV === "production" &&
+  adminAppBaseUrl.protocol !== "https:"
+) {
   throw new Error("ADMIN_APP_BASE_URL must use HTTPS in production.");
+}
+
+const awsRegion = process.env.AWS_REGION?.trim() || "us-east-1";
+
+const s3Endpoint = process.env.S3_ENDPOINT?.trim() || undefined;
+
+const s3BucketName = process.env.S3_BUCKET_NAME?.trim() || undefined;
+
+// A bucket is mandatory only when S3 is the selected storage provider.
+if (fileStorageProvider === "s3" && !s3BucketName) {
+  throw new Error(
+    "S3_BUCKET_NAME is required when FILE_STORAGE_PROVIDER is set to s3.",
+  );
 }
 
 export const env = {
@@ -162,6 +207,14 @@ export const env = {
    * - 7d
    */
   jwtExpiresIn: process.env.JWT_EXPIRES_IN! as SignOptions["expiresIn"],
+  /**
+   * File Storage Provider
+   */
+  fileStorageProvider: fileStorageProvider as StorageProvider,
+
+  awsRegion,
+  s3Endpoint,
+  s3BucketName,
 } as const;
 
 /**
