@@ -40,6 +40,8 @@ jobs:
       JWT_EXPIRES_IN: "1h"
       FASTAPI_BASE_URL: "http://127.0.0.1:8001"
       FASTAPI_AUDIT_TOKEN: "ci-only-test-token"
+      AWS_REGION: "us-east-1"
+      S3_BUCKET_NAME: "avasri-ci-test-bucket"
 
     steps:
       - name: Checkout source
