@@ -1,6 +1,9 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+// Keep this value aligned with S3_BUCKET_NAME in GitHub Actions.
+const TEST_S3_BUCKET = "avasri-property-documents";
+
 // Create the mock before importing the S3 adapter.
 const { mockSend } = vi.hoisted(() => ({
   mockSend: vi.fn(),
@@ -65,7 +68,7 @@ describe("S3StorageService", () => {
       const command = mockSend.mock.calls[0][0];
 
       expect(command.input).toMatchObject({
-        Bucket: "avasri-property-documents",
+        Bucket: TEST_S3_BUCKET,
         Body: file.buffer,
         ContentType: "application/pdf",
         ContentLength: file.size,
@@ -129,7 +132,7 @@ describe("S3StorageService", () => {
       const command = mockSend.mock.calls[0][0];
 
       expect(command.input).toEqual({
-        Bucket: "avasri-property-documents",
+        Bucket: TEST_S3_BUCKET,
         Key: "rental-agreements/sample.pdf",
       });
 
@@ -169,7 +172,7 @@ describe("S3StorageService", () => {
       const command = mockSend.mock.calls[0][0];
 
       expect(command.input).toEqual({
-        Bucket: "avasri-property-documents",
+        Bucket: TEST_S3_BUCKET,
         Key: "rental-agreements/sample.pdf",
       });
     });
