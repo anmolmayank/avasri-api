@@ -6,8 +6,8 @@ import authorizeTenant from "../middlewares/authorize-tenant.middleware.js";
 import resolvePropertyContext from "../middlewares/property-context.middleware.js";
 import validate from "../middlewares/validate.middleware.js";
 import {
-    createMaintenanceTicketSchema,
-    updateMaintenanceTicketStatusSchema,
+  createMaintenanceTicketSchema,
+  updateMaintenanceTicketStatusSchema,
 } from "../validations/maintenance-ticket.validation.js";
 
 const router = express.Router();
@@ -35,22 +35,64 @@ const router = express.Router();
  *       "400": { description: Request validation failed. }
  *       "403": { description: Tenant account must be linked to a tenant record. }
  */
-router.post("/", authenticate, resolvePropertyContext, authorizeTenant, validate(createMaintenanceTicketSchema), ticketController.createTicket);
-
+router.post(
+  "/",
+  authenticate,
+  resolvePropertyContext,
+  authorizeTenant,
+  validate(createMaintenanceTicketSchema),
+  ticketController.createTicket,
+);
 /** @openapi
  * /maintenance-tickets/mine:
  *   get:
  *     tags: [Maintenance Tickets]
- *     summary: Get my maintenance ticket statuses
- *     description: Tenant response deliberately excludes subject, description, tenant details, and owner-only information.
+ *     summary: Get my maintenance requests
+ *     description: Returns complete maintenance request details for the authenticated tenant within the selected property. Tenant and property isolation are enforced by the backend.
  *     security:
  *       - BearerAuth: []
  *     responses:
- *       "200": { description: List containing only ticketId and status for the authenticated tenant. }
- *       "403": { description: Tenant account must be linked to a tenant record. }
+ *       "200":
+ *         description: Maintenance requests fetched successfully.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       ticketId:
+ *                         type: string
+ *                       subject:
+ *                         type: string
+ *                       description:
+ *                         type: string
+ *                       status:
+ *                         type: string
+ *                         enum: [open, in_progress, resolved, closed]
+ *                       createdAt:
+ *                         type: string
+ *                         format: date-time
+ *                       updatedAt:
+ *                         type: string
+ *                         format: date-time
+ *       "403":
+ *         description: Tenant account must be linked to a tenant record.
  */
-router.get("/mine", authenticate, resolvePropertyContext, authorizeTenant, ticketController.getMyTicketStatuses);
-
+router.get(
+  "/mine",
+  authenticate,
+  resolvePropertyContext,
+  authorizeTenant,
+  ticketController.getMyTickets,
+);
 /** @openapi
  * /maintenance-tickets:
  *   get:
@@ -63,7 +105,13 @@ router.get("/mine", authenticate, resolvePropertyContext, authorizeTenant, ticke
  *       "200": { description: Ticket details returned. }
  *       "403": { description: Owner access required. }
  */
-router.get("/", authenticate, resolvePropertyContext, authorizeOwner, ticketController.getAllTickets);
+router.get(
+  "/",
+  authenticate,
+  resolvePropertyContext,
+  authorizeOwner,
+  ticketController.getAllTickets,
+);
 
 /** @openapi
  * /maintenance-tickets/{ticketId}/status:
@@ -92,6 +140,13 @@ router.get("/", authenticate, resolvePropertyContext, authorizeOwner, ticketCont
  *       "403": { description: Owner access required. }
  *       "404": { description: Ticket not found. }
  */
-router.patch("/:ticketId/status", authenticate, resolvePropertyContext, authorizeOwner, validate(updateMaintenanceTicketStatusSchema), ticketController.updateTicketStatus);
+router.patch(
+  "/:ticketId/status",
+  authenticate,
+  resolvePropertyContext,
+  authorizeOwner,
+  validate(updateMaintenanceTicketStatusSchema),
+  ticketController.updateTicketStatus,
+);
 
 export default router;
